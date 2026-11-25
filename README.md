@@ -37,9 +37,32 @@ through Search Everywhere (⇧⇧ → "Find Claude Session").
 **Skill.** Either *Tools → Install jira-sessions Claude Skill* in the IDE, or
 `scripts/install-skill.sh`. Then in Claude Code: `/jira-sessions ABC-123`.
 
-Optional `~/.claude/jira-sessions/config.json`, `{"projects": ["ABC"]}`, limits ticket
-lists to your Jira project prefixes. Branch names such as `qa-ship-123` otherwise show up
-as `SHIP-123`.
+Optional `~/.claude/jira-sessions/config.json`:
+
+```json
+{
+  "projects": ["ABC"],
+  "colors": {"purple": "PR review", "green": "Feature", "red": "Hotfix"}
+}
+```
+
+- `projects` limits ticket lists to your Jira project prefixes. Branch names such as
+  `qa-ship-123` otherwise show up as `SHIP-123`.
+- `colors` names what each `/color` means. The popup's legend shows these names, and the
+  skill's `find` prints them.
+
+## The popup
+
+- Sessions are grouped by repo: the open project's repo first (its `.worktrees/*`
+  included), then other repos by name. Within a repo, active sessions come before
+  archived ones, newest first.
+- Each row shows the color dot, ticket keys in the session color, and the title, with the
+  worktree, branch and age right-aligned. Hovering shows the color's meaning, the first
+  prompt and the session id.
+- Search matches every typed word in any order (`9228 pr`).
+- The footer legend shows each color's meaning and count; clicking one filters by that
+  color. "Show archived" reveals `[archived] ` sessions, which are hidden by default.
+- Enter opens the session in Air; ⌥Enter copies `claude --resume`.
 
 Python 3.9+ is required; the plugin probes Homebrew, `/usr/local` and `/usr/bin`. Override
 with `AIR_JIRA_SESSIONS_PYTHON`.

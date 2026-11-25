@@ -16,7 +16,8 @@ Usage:
 Stdlib only. State lives in $JIRA_SESSIONS_HOME (default ~/.claude/jira-sessions):
   index.json  - cache, safe to delete
   tags.json   - {"KEY": ["session-id", ...]} manual tags
-  config.json - optional {"projects": ["ABC", ...]} to restrict `list` to these prefixes
+  config.json - optional {"projects": ["ABC", ...]} to restrict `list` to these prefixes,
+                "colors": {"purple": "PR review", ...} legend for session colors
 """
 
 from __future__ import annotations
@@ -358,6 +359,13 @@ def set_tag(key: str, session_id: str | None, add: bool) -> str:
 # --------------------------------------------------------------------------- output
 
 
+def color_label(color: str | None) -> str | None:
+    """Meaning of a session's /color from config.json "colors" (falls back to the name)."""
+    if not color or color == "default":
+        return None
+    return (_read_json(STATE_DIR / "config.json", {}).get("colors") or {}).get(color, color)
+
+
 def _local(ts: str | None) -> str:
     if not ts:
         return "?"
@@ -383,7 +391,9 @@ def print_find(key: str, rows: list[dict]) -> None:
             print(f"\n== {TIER_HEADINGS[tier]}\n")
         where = Path(r["cwd"]).name if r.get("cwd") else "?"
         gone = "" if r["cwd_exists"] else "  [cwd no longer exists]"
-        print(f"{i:>2}. {_local(r['last_ts'])}  {r['title'] or '(untitled)'}")
+        label = color_label(r.get("color"))
+        suffix = f"  [{label}]" if label else ""
+        print(f"{i:>2}. {_local(r['last_ts'])}  {r['title'] or '(untitled)'}{suffix}")
         print(
             f"    {where} @ {', '.join(r['branches']) or '?'} · {r['prompts']} prompts"
             f" · {r['evidence']}{gone}"

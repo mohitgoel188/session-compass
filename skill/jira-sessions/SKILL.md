@@ -78,6 +78,8 @@ Suggest these when results are noisy or empty. They are not required:
 - `index.json` is the parse cache and is safe to delete. Bump `INDEX_VERSION` in the
   script whenever parsing changes.
 - `tags.json` holds manual tags, `{"KEY": [session ids]}`.
+- `config.json` may also hold `"colors": {"purple": "PR review", ...}`, the meaning of each
+  `/color`. `find` shows it per session, and the IDE plugin shows it as a legend.
 - `config.json` is optional, `{"projects": ["ABC"]}`, and limits `list` to those Jira
   project prefixes. Branch names like `qa-ship-1234` otherwise show up as `SHIP-1234`.
   When `list` is noisy and no config exists, offer to write it with the prefixes the

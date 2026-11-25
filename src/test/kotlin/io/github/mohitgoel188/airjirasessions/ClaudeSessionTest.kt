@@ -88,6 +88,53 @@ class ClaudeSessionTest {
         assertEquals(listOf("cyan", null), parsed.map { it.color })
     }
 
+    @Test
+    fun `archived sessions sort after active ones in the same repo and drop the prefix`() {
+        val archived = session("arch", "/work/shop-api", "2026-11-25").copy(title = "[archived] old work")
+        val active = session("live", "/work/shop-api", "2026-11-01").copy(title = "new work")
+        assertTrue(archived.isArchived)
+        assertEquals("old work", archived.displayTitle)
+        assertEquals(listOf("live", "arch"), ClaudeSession.sortForProject(listOf(archived, active), null).map { it.id })
+    }
+
+    @Test
+    fun `every query word must match, in any order and case`() {
+        val s = ClaudeSession.parseList(json)[0]
+        assertTrue(s.matches("abc-12 SHOP"))
+        assertTrue(s.matches("  checkout   fix "))
+        assertFalse(s.matches("abc-12 payments"))
+        assertTrue(s.matches(""))
+    }
+
+    @Test
+    fun `relative age buckets`() {
+        val now = java.time.Instant.parse("2026-11-25T12:00:00Z")
+        fun age(ts: String) = session("x", null, ts).relativeAge(now, ZoneOffset.UTC)
+        assertEquals("just now", age("2026-11-25T11:59:40Z"))
+        assertEquals("5m ago", age("2026-11-25T11:55:00Z"))
+        assertEquals("3h ago", age("2026-11-25T09:00:00Z"))
+        assertEquals("yesterday", age("2026-11-24T23:00:00Z"))
+        assertEquals("4d ago", age("2026-11-21T12:00:00Z"))
+        assertEquals("2026-10-01", age("2026-10-01T12:00:00Z"))
+        assertEquals("?", age("not a date"))
+    }
+
+    @Test
+    fun `group labels mark the open project`() {
+        assertEquals("shop-api · this project", ClaudeSession.groupLabel(session("a", "/work/shop-api/.worktrees/x", "t"), "/work/shop-api"))
+        assertEquals("zeta", ClaudeSession.groupLabel(session("b", "/work/zeta", "t"), "/work/shop-api"))
+        assertEquals("No folder recorded", ClaudeSession.groupLabel(session("c", null, "t"), "/work/shop-api"))
+    }
+
+    @Test
+    fun `legend reads the colors map and ignores the rest`() {
+        assertEquals(
+            mapOf("purple" to "PR review", "cyan" to "Tooling"),
+            SessionLegend.parse("""{"projects": ["ABC"], "colors": {"Purple": "PR review", "cyan": "Tooling", "red": 3}}"""),
+        )
+        assertEquals(emptyMap<String, String>(), SessionLegend.parse("""{"projects": []}"""))
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun `rejects non-array output`() {
         ClaudeSession.parseList("""{"error": "x"}""")

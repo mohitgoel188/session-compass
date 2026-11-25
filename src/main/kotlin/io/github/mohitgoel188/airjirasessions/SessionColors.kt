@@ -16,5 +16,8 @@ object SessionColors {
         "pink" to JBColor(Color(0xAD1457), Color(0xF06292)),
     )
 
+    /** Legend order. */
+    val ORDER: List<String> = COLORS.keys.toList()
+
     fun of(name: String?): Color? = name?.lowercase()?.let(COLORS::get)
 }
