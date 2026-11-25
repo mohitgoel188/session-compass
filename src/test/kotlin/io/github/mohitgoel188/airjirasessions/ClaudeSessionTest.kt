@@ -53,6 +53,41 @@ class ClaudeSessionTest {
         assertEquals("2026-11-19 17:12", ClaudeSession.parseList(json)[0].lastActivity(ZoneOffset.UTC))
     }
 
+    private fun session(id: String, cwd: String?, lastTs: String) = ClaudeSession(
+        id = id, cwd = cwd, branches = emptyList(), title = null, firstPrompt = null, lastTs = lastTs,
+        prompts = 0, tickets = emptyList(), related = emptyList(), cwdExists = true, resumeCommand = "",
+    )
+
+    @Test
+    fun `worktree sessions belong to their main repo`() {
+        val s = session("w", "/work/shop-api/.worktrees/ABC-7-fix/sub", "t")
+        assertEquals("/work/shop-api", s.repoRoot)
+        assertEquals("shop-api", s.repoName)
+        assertEquals("ABC-7-fix", s.worktree)
+    }
+
+    @Test
+    fun `open project's repo first, then repos by name, newest first within a repo`() {
+        val sessions = listOf(
+            session("zeta-new", "/work/zeta", "2026-11-20"),
+            session("alpha", "/work/Alpha", "2026-11-01"),
+            session("shop-old", "/work/shop-api", "2026-10-01"),
+            session("shop-wt", "/work/shop-api/.worktrees/ABC-7", "2026-11-10"),
+            session("none", null, "2026-11-25"),
+            session("zeta-old", "/work/zeta", "2026-09-01"),
+        )
+        val order = ClaudeSession.sortForProject(sessions, "/work/shop-api/").map { it.id }
+        assertEquals(listOf("shop-wt", "shop-old", "alpha", "zeta-new", "zeta-old", "none"), order)
+    }
+
+    @Test
+    fun `reset color is treated as no color`() {
+        val parsed = ClaudeSession.parseList(
+            """[{"session_id": "a", "color": "cyan"}, {"session_id": "b", "color": "default"}]""",
+        )
+        assertEquals(listOf("cyan", null), parsed.map { it.color })
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun `rejects non-array output`() {
         ClaudeSession.parseList("""{"error": "x"}""")

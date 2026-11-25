@@ -30,7 +30,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-INDEX_VERSION = 4
+INDEX_VERSION = 5
 CLAUDE_HOME = Path(os.environ.get("CLAUDE_CONFIG_DIR", Path.home() / ".claude"))
 PROJECTS_DIR = CLAUDE_HOME / "projects"
 STATE_DIR = Path(os.environ.get("JIRA_SESSIONS_HOME", CLAUDE_HOME / "jira-sessions"))
@@ -123,6 +123,7 @@ def parse_session(path: Path) -> dict:
         "last_ts": None,
         "prompts": 0,
         "entrypoint": None,
+        "color": None,
         "keys": {},
     }
     custom_title = ai_title = None
@@ -139,6 +140,9 @@ def parse_session(path: Path) -> dict:
             kind = rec.get("type")
             if kind == "custom-title":
                 custom_title = rec.get("customTitle") or custom_title
+                continue
+            if kind == "agent-color":
+                data["color"] = rec.get("agentColor") or data["color"]
                 continue
             if kind == "ai-title":
                 ai_title = rec.get("aiTitle") or ai_title

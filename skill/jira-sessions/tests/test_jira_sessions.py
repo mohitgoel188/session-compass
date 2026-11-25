@@ -106,6 +106,17 @@ class JiraSessionsTest(unittest.TestCase):
         self.assertEqual((rows["a"]["tickets"], rows["a"]["related"]), (["ABC-1"], ["ABC-2"]))
         self.assertEqual((rows["b"]["tickets"], rows["b"]["related"]), ([], []))
 
+    def test_latest_session_color_wins(self):
+        self.write(
+            "s",
+            [
+                user("hi"),
+                {"type": "agent-color", "agentColor": "green"},
+                {"type": "agent-color", "agentColor": "cyan"},
+            ],
+        )
+        self.assertEqual(self.js.parse_session(self.project / "s.jsonl")["color"], "cyan")
+
     def test_cache_refreshes_on_change(self):
         self.write("s", [user("hi")])
         self.assertEqual(self.tiers("ABC-9"), {})

@@ -46,7 +46,7 @@ class FindClaudeSessionAction : DumbAwareAction() {
         }
         val target = if (AirBridge.isAvailable()) "opens it in Air" else "copies its resume command"
         JBPopupFactory.getInstance()
-            .createPopupChooserBuilder(sessions)
+            .createPopupChooserBuilder(ClaudeSession.sortForProject(sessions, project.basePath))
             .setTitle("Claude Sessions: type a ticket, title, repo or branch")
             .setNamerForFiltering { it.searchText }
             .setRenderer(SessionRenderer())
@@ -72,12 +72,22 @@ class FindClaudeSessionAction : DumbAwareAction() {
             selected: Boolean,
             hasFocus: Boolean,
         ) {
+            val color = SessionColors.of(value.color)
+            // Uncolored sessions get a blank of the same width so titles stay aligned.
+            append(
+                if (color != null) "● " else "   ",
+                SimpleTextAttributes(SimpleTextAttributes.STYLE_PLAIN, color),
+            )
             if (value.tickets.isNotEmpty()) {
-                append(value.tickets.joinToString(" ") + "  ", SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES)
+                append(
+                    value.tickets.joinToString(" ") + "  ",
+                    SimpleTextAttributes(SimpleTextAttributes.STYLE_BOLD, color),
+                )
             }
             append(value.title ?: "(untitled)")
+            val repo = value.worktree?.let { "${value.repoName}/$it" } ?: value.repoName
             val branch = value.branches.lastOrNull() ?: "?"
-            append("   ${value.repoName} @ $branch · ${value.lastActivity()}", SimpleTextAttributes.GRAYED_ATTRIBUTES)
+            append("   $repo @ $branch · ${value.lastActivity()}", SimpleTextAttributes.GRAYED_ATTRIBUTES)
             if (value.tickets.isEmpty() && value.related.isNotEmpty()) {
                 append("  ~${value.related.joinToString(" ")}", SimpleTextAttributes.GRAYED_ITALIC_ATTRIBUTES)
             }

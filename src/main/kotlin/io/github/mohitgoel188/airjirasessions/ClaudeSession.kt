@@ -27,8 +27,16 @@ data class ClaudeSession(
     val related: List<String>,
     val cwdExists: Boolean,
     val resumeCommand: String,
+    /** Session color set with `/color` (red, blue, green, ...); null when unset or reset. */
+    val color: String? = null,
 ) {
-    val repoName: String get() = cwd?.trimEnd('/')?.substringAfterLast('/') ?: "?"
+    /** Main checkout of the session's repo; a `.worktrees/<name>` cwd maps to its parent repo. */
+    val repoRoot: String? get() = cwd?.let(::repoRootOf)
+
+    val repoName: String get() = repoRoot?.substringAfterLast('/')?.ifEmpty { null } ?: "?"
+
+    /** Worktree name when the session ran inside `<repo>/.worktrees/<name>`. */
+    val worktree: String? get() = cwd?.substringAfter(WORKTREES, "")?.substringBefore('/')?.ifEmpty { null }
 
     /** Everything the popup's speed search should match against. */
     val searchText: String
@@ -36,6 +44,7 @@ data class ClaudeSession(
             tickets.joinToString(" "),
             title,
             repoName,
+            worktree,
             branches.joinToString(" "),
             related.joinToString(" "),
             firstPrompt,
@@ -47,6 +56,30 @@ data class ClaudeSession(
 
     companion object {
         private val DATE_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+        private const val WORKTREES = "/.worktrees/"
+
+        fun repoRootOf(path: String): String = path.trimEnd('/').substringBefore(WORKTREES)
+
+        /**
+         * Popup order: sessions of the open project's repo (its worktrees included) first,
+         * then other repos by name, then sessions with no known repo; within each repo the
+         * most recently active session comes first. Speed search filters without reordering,
+         * so matches keep this order.
+         */
+        fun sortForProject(sessions: List<ClaudeSession>, projectPath: String?): List<ClaudeSession> {
+            val projectRepo = projectPath?.let(::repoRootOf)
+            return sessions.sortedWith(
+                compareBy<ClaudeSession> {
+                    when {
+                        projectRepo != null && it.repoRoot == projectRepo -> 0
+                        it.repoRoot != null -> 1
+                        else -> 2
+                    }
+                }
+                    .thenBy { it.repoName.lowercase() }
+                    .thenByDescending { it.lastTs ?: "" },
+            )
+        }
 
         /** Parses the script's JSON array; rows without a session id are skipped. */
         fun parseList(json: String): List<ClaudeSession> {
@@ -69,6 +102,7 @@ data class ClaudeSession(
                 related = strings("related"),
                 cwdExists = (this["cwd_exists"] as? JsonPrimitive)?.booleanOrNull ?: false,
                 resumeCommand = string("resume") ?: "claude --resume $id",
+                color = string("color")?.takeUnless { it == "default" },
             )
         }
 
