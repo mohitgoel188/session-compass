@@ -73,6 +73,22 @@ export JAVA_HOME=/Applications/PyCharm.app/Contents/jbr/Contents/Home   # any JD
 against the local IDE at `platformLocalPath` (see `gradle.properties`) and downloads
 `platformType`/`platformVersion` when that path does not exist, as on CI.
 
+## Local auto-update channel
+
+GitHub release assets of a private repo need auth, which the IDE updater does not send,
+so the IDE follows a local folder instead:
+
+1. Once per clone: `scripts/install-git-hooks.sh`. After every commit or merge (e.g. `git
+   pull`), a background `./gradlew publishLocal -PlocalChannel=true` rebuilds into `dist/`
+   (log: `dist/publish.log`). Local builds are versioned `<pluginVersion>.<commit count>`,
+   so each commit is newer to the IDE.
+2. Once per IDE: *Settings → Plugins → ⚙ → Manage Plugin Repositories → +* and add
+   `file:///<path-to-clone>/dist/updatePlugins.xml`. Install "Air Jira Sessions" from the
+   Marketplace tab (it now lists the local repo too).
+3. The IDE offers updates on its periodic check, or immediately via *⚙ → Check for Updates*.
+   To skip the prompt, enable *Settings → Appearance & Behavior → System Settings → Updates →
+   Update plugins automatically*.
+
 ## Release
 
 Push a `vX.Y.Z` tag (after bumping `pluginVersion`). CI builds and attaches the plugin zip
