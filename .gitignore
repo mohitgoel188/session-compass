@@ -1,0 +1,10 @@
+.gradle/
+.kotlin/
+build/
+.idea/
+*.iml
+out/
+__pycache__/
+.ruff_cache/
+.intellijPlatform/
+.DS_Store
