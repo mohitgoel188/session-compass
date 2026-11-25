@@ -18,6 +18,7 @@ import com.intellij.ui.components.JBScrollPane
 import com.intellij.util.ui.ColorIcon
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
+import com.intellij.util.ui.WrapLayout
 import java.awt.BorderLayout
 import java.awt.Cursor
 import java.awt.FlowLayout
@@ -92,8 +93,9 @@ class SessionPopup(
             .also { it.showCenteredInCurrentWindow(project) }
     }
 
+    /** Two rows: the color legend (wraps onto as many lines as it needs), then the controls. */
     private fun footer(): JPanel {
-        val legendPanel = JPanel(FlowLayout(FlowLayout.LEFT, JBUI.scale(10), 0)).apply { isOpaque = false }
+        val legendPanel = JPanel(WrapLayout(FlowLayout.LEFT, JBUI.scale(12), JBUI.scale(2))).apply { isOpaque = false }
         val present = all.mapNotNull { it.color }.groupingBy { it }.eachCount()
         SessionColors.ORDER.filter { it in present }.forEach { name ->
             val swatch = SessionColors.of(name) ?: return@forEach
@@ -109,16 +111,26 @@ class SessionPopup(
         val hints = JBLabel("Enter open in Air · ⌥Enter copy resume").apply {
             foreground = UIUtil.getContextHelpForeground()
         }
-        val east = JPanel(FlowLayout(FlowLayout.RIGHT, JBUI.scale(10), 0)).apply {
+        val controls = JPanel(BorderLayout(JBUI.scale(12), 0)).apply {
             isOpaque = false
-            add(showArchived)
-            add(count)
-            add(hints)
+            border = JBUI.Borders.emptyTop(4)
+            add(showArchived, BorderLayout.WEST)
+            add(
+                JPanel(FlowLayout(FlowLayout.RIGHT, JBUI.scale(12), 0)).apply {
+                    isOpaque = false
+                    add(count)
+                    add(hints)
+                },
+                BorderLayout.EAST,
+            )
         }
         return JPanel(BorderLayout()).apply {
-            border = JBUI.Borders.compound(JBUI.Borders.customLineTop(JBUI.CurrentTheme.Popup.separatorColor()), JBUI.Borders.empty(5, 4))
+            border = JBUI.Borders.compound(
+                JBUI.Borders.customLineTop(JBUI.CurrentTheme.Popup.separatorColor()),
+                JBUI.Borders.empty(6, 8),
+            )
             add(legendPanel, BorderLayout.CENTER)
-            add(east, BorderLayout.EAST)
+            add(controls, BorderLayout.SOUTH)
         }
     }
 
