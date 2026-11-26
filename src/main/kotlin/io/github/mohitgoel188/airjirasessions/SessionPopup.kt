@@ -47,7 +47,8 @@ class SessionPopup(
     private val showArchived = JBCheckBox("Show archived (${all.count { it.isArchived }})", false)
     private val count = JBLabel().apply { foreground = UIUtil.getContextHelpForeground() }
     private val chips = mutableMapOf<String, JBLabel>()
-    private var activeColors: Set<String> = emptySet()
+    /** Legend filter; single-select because a session has exactly one color. */
+    private var activeColor: String? = null
     private var popup: JBPopup? = null
 
     fun show() {
@@ -135,9 +136,9 @@ class SessionPopup(
     }
 
     private fun toggleColor(name: String) {
-        activeColors = if (name in activeColors) activeColors - name else activeColors + name
+        activeColor = if (activeColor == name) null else name
         chips.forEach { (chipColor, chip) ->
-            chip.font = chip.font.deriveFont(if (chipColor in activeColors) Font.BOLD else Font.PLAIN)
+            chip.font = chip.font.deriveFont(if (chipColor == activeColor) Font.BOLD else Font.PLAIN)
         }
         refilter()
     }
@@ -146,7 +147,7 @@ class SessionPopup(
         val keep = list.selectedValue?.id
         val rows = all.filter {
             (showArchived.isSelected || !it.isArchived) &&
-                (activeColors.isEmpty() || it.color in activeColors) &&
+                (activeColor == null || it.color == activeColor) &&
                 it.matches(search.text)
         }
         model.replaceAll(rows)
