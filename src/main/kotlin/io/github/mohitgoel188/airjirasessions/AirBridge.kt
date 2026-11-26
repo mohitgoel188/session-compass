@@ -34,30 +34,44 @@ object AirBridge {
 
     fun isAvailable(): Boolean = ActionManager.getInstance().getAction(OPEN_THREAD_ACTION_ID) != null
 
-    /** Asks Air to open [session]; returns false when Air is absent or declines. Call on EDT. */
+    /**
+     * Asks Air to open [session], trying each [projectPathCandidates] entry until Air accepts
+     * one; returns false when Air is absent or declines them all. Call on EDT.
+     */
     fun openThread(project: Project, session: ClaudeSession): Boolean {
         val action = ActionManager.getInstance().getAction(OPEN_THREAD_ACTION_ID) ?: return false
-        val context = SimpleDataContext.builder()
-            .add(CommonDataKeys.PROJECT, project)
-            .add(AGENT_ID, CLAUDE_AGENT_ID)
-            .add(THREAD_ID, session.id)
-            .add(LAUNCH_TARGET_ID, CLAUDE_LAUNCH_TARGET_ID)
-            .add(PROJECT_PATH, session.cwd ?: project.basePath)
-            .build()
-        val event = AnActionEvent.createEvent(
-            context, action.templatePresentation.clone(), ActionPlaces.UNKNOWN, ActionUiKind.NONE, null,
-        )
-        return try {
-            ActionUtil.updateAction(action, event)
-            if (!event.presentation.isEnabled) {
-                LOG.info("Air declined to open thread ${session.id}")
-                return false
+        for (path in projectPathCandidates(session, project.basePath)) {
+            val context = SimpleDataContext.builder()
+                .add(CommonDataKeys.PROJECT, project)
+                .add(AGENT_ID, CLAUDE_AGENT_ID)
+                .add(THREAD_ID, session.id)
+                .add(LAUNCH_TARGET_ID, CLAUDE_LAUNCH_TARGET_ID)
+                .add(PROJECT_PATH, path)
+                .build()
+            val event = AnActionEvent.createEvent(
+                context, action.templatePresentation.clone(), ActionPlaces.UNKNOWN, ActionUiKind.NONE, null,
+            )
+            try {
+                ActionUtil.updateAction(action, event)
+                if (!event.presentation.isEnabled) {
+                    LOG.info("Air declined thread ${session.id} with projectPath=$path")
+                    continue
+                }
+                ActionUtil.performAction(action, event)
+                return true
+            } catch (e: Exception) {
+                LOG.warn("Air failed to open thread ${session.id} with projectPath=$path", e)
             }
-            ActionUtil.performAction(action, event)
-            true
-        } catch (e: Exception) {
-            LOG.warn("Air failed to open thread ${session.id}", e)
-            false
         }
+        return false
     }
+
+    /**
+     * Air files a thread under its project directory, which is the main checkout: a session
+     * run in `<repo>/.worktrees/<name>/...` is listed under `<repo>` (seen in Air's own
+     * "Opening Thread View session path=..." log lines). So try the repo root first, then
+     * the session's exact cwd, then the open project.
+     */
+    fun projectPathCandidates(session: ClaudeSession, projectBasePath: String?): List<String> =
+        listOfNotNull(session.repoRoot, session.cwd?.trimEnd('/'), projectBasePath?.trimEnd('/')).distinct()
 }

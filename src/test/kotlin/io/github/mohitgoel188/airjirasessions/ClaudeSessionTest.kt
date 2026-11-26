@@ -135,6 +135,17 @@ class ClaudeSessionTest {
         assertEquals(emptyMap<String, String>(), SessionLegend.parse("""{"projects": []}"""))
     }
 
+    @Test
+    fun `Air project path tries the repo root before the worktree cwd`() {
+        val worktree = session("w", "/work/dsv2/.worktrees/ABC-9-auth/dsv2", "t")
+        assertEquals(
+            listOf("/work/dsv2", "/work/dsv2/.worktrees/ABC-9-auth/dsv2", "/work/other"),
+            AirBridge.projectPathCandidates(worktree, "/work/other/"),
+        )
+        val plain = session("p", "/work/dsv2", "t")
+        assertEquals(listOf("/work/dsv2"), AirBridge.projectPathCandidates(plain, "/work/dsv2"))
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun `rejects non-array output`() {
         ClaudeSession.parseList("""{"error": "x"}""")
