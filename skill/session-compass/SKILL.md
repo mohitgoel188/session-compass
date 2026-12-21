@@ -1,17 +1,17 @@
 ---
-name: jira-sessions
-description: Find every Claude Code session that worked on a Jira ticket and pick one to resume. The ticket → session map is derived automatically from session transcripts (git branch, worktree dir, session title, prompts that mention the key), cached, and topped up by manual tags. Use when the user invokes it with a ticket key ("/jira-sessions ABC-1234"), asks "which session was I working on X in", "show sessions for <ticket>", "resume my <ticket> session", "where did I do <ticket>", or wants to tag the current session with a ticket ("tag this session as ABC-1234"), or to list which tickets have sessions.
+name: session-compass
+description: Find every Claude Code session that worked on a Jira-style ticket (ABC-123) and pick one to resume; project prefixes and color meanings come from the Session Compass IDE plugin's settings when it is installed. The ticket → session map is derived automatically from session transcripts (git branch, worktree dir, session title, prompts that mention the key), cached, and topped up by manual tags. Use when the user invokes it with a ticket key ("/session-compass ABC-1234"), asks "which session was I working on X in", "show sessions for <ticket>", "resume my <ticket> session", "where did I do <ticket>", or wants to tag the current session with a ticket ("tag this session as ABC-1234"), or to list which tickets have sessions.
 ---
 
-# jira-sessions
+# session-compass
 
-Resolve a Jira key to the Claude Code sessions that touched it, let the user choose one,
+Resolve a ticket key to the Claude Code sessions that touched it, let the user choose one,
 and hand back the exact resume command. Nothing has to be maintained by hand. The map
 is rebuilt from `~/.claude/projects/*/*.jsonl` on every call, and only changed
 transcripts are re-parsed.
 
-Script: `scripts/jira_sessions.py` in this skill's directory (stdlib Python 3). Run it
-with `python3 <skill-dir>/scripts/jira_sessions.py`, where `<skill-dir>` is the
+Script: `scripts/sessions.py` in this skill's directory (stdlib Python 3). Run it
+with `python3 <skill-dir>/scripts/sessions.py`, where `<skill-dir>` is the
 directory this SKILL.md was loaded from.
 
 ## Arguments
@@ -74,13 +74,14 @@ Suggest these when results are noisy or empty. They are not required:
 
 ## State
 
-`$JIRA_SESSIONS_HOME` (default `~/.claude/jira-sessions/`):
+`$SESSION_COMPASS_HOME` (default `~/.claude/session-compass/`, shared with the Session Compass IDE
+plugin; files still in the pre-1.0 `~/.claude/jira-sessions/` are read until the new folder has them):
 - `index.json` is the parse cache and is safe to delete. Bump `INDEX_VERSION` in the
   script whenever parsing changes.
 - `tags.json` holds manual tags, `{"KEY": [session ids]}`.
 - `config.json` may also hold `"colors": {"purple": "PR review", ...}`, the meaning of each
   `/color`. `find` shows it per session, and the IDE plugin shows it as a legend.
-- `config.json` is optional, `{"projects": ["ABC"]}`, and limits `list` to those Jira
+- `config.json` is optional, `{"projects": ["ABC"]}`, and limits `list` to those
   project prefixes. Branch names like `qa-ship-1234` otherwise show up as `SHIP-1234`.
   When `list` is noisy and no config exists, offer to write it with the prefixes the
   user names.

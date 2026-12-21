@@ -1,0 +1,6 @@
+<idea-plugin>
+    <extensions defaultExtensionNs="com.intellij">
+        <applicationService serviceInterface="io.github.mohitgoel188.sessioncompass.open.SessionTerminal"
+                            serviceImplementation="io.github.mohitgoel188.sessioncompass.open.TerminalSessionLauncher"/>
+    </extensions>
+</idea-plugin>

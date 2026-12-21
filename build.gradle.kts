@@ -1,5 +1,6 @@
 import org.jetbrains.changelog.Changelog
 import org.jetbrains.changelog.markdownToHTML
+import org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -40,9 +41,9 @@ dependencies {
                 providers.gradleProperty("platformVersion").get(),
             )
         }
-        // Both optional at runtime (see plugin.xml): Tasks supplies the active ticket,
-        // Terminal resumes sessions when Air is not installed.
-        bundledPlugins("com.intellij.tasks", "org.jetbrains.plugins.terminal")
+        // Optional at runtime (see plugin.xml): resumes sessions when Air is not installed.
+        // Tasks & Contexts is read through its own class loader (TaskManagerTicket).
+        bundledPlugins("org.jetbrains.plugins.terminal")
     }
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.opentest4j:opentest4j:1.3.0")
@@ -54,7 +55,12 @@ java {
 }
 
 kotlin {
-    compilerOptions { jvmTarget = JvmTarget.JVM_25 }
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_25
+        // Real Java default methods: no DefaultImpls stubs, which the Plugin Verifier would
+        // report as overriding experimental/deprecated platform interface methods.
+        jvmDefault = JvmDefaultMode.NO_COMPATIBILITY
+    }
 }
 
 intellijPlatform {
@@ -153,6 +159,8 @@ tasks.processResources {
 
 tasks.test {
     systemProperty("sessioncompass.fixtures", skillDir.dir("tests/fixtures").asFile.absolutePath)
+    // -PrealSmoke=<claude projects dir> also indexes real transcripts (RealTranscriptSmokeTest).
+    providers.gradleProperty("realSmoke").orNull?.let { systemProperty("sessioncompass.realSmoke", it) }
 }
 
 val skillTests = tasks.register<Exec>("skillTests") {

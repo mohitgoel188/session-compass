@@ -1,6 +1,46 @@
 <idea-plugin>
     <id>io.github.mohitgoel188.sessioncompass</id>
     <name>Session Compass</name>
-    <vendor url="https://github.com/mohitgoel188">mohitgoel188</vendor>
+    <vendor url="https://github.com/mohitgoel188/session-compass">mohitgoel188</vendor>
+
     <depends>com.intellij.modules.platform</depends>
+    <depends optional="true" config-file="session-compass-terminal.xml">org.jetbrains.plugins.terminal</depends>
+
+    <extensions defaultExtensionNs="com.intellij">
+        <notificationGroup id="Session Compass" displayType="BALLOON"/>
+        <applicationConfigurable parentId="tools" id="SessionCompass.Settings" displayName="Session Compass"
+                                 instance="io.github.mohitgoel188.sessioncompass.settings.SessionCompassConfigurable"/>
+        <toolWindow id="Agent Sessions" anchor="right" secondary="true" icon="/icons/sessionCompass.svg"
+                    factoryClass="io.github.mohitgoel188.sessioncompass.toolwindow.SessionsToolWindowFactory"/>
+        <statusBarWidgetFactory id="SessionCompass.TicketSessions" order="first"
+                                implementation="io.github.mohitgoel188.sessioncompass.statusbar.TicketSessionsWidgetFactory"/>
+        <searchEverywhereContributor
+                implementation="io.github.mohitgoel188.sessioncompass.search.SessionsSearchContributor$Factory"/>
+    </extensions>
+
+    <actions>
+        <action id="SessionCompass.FindSession" class="io.github.mohitgoel188.sessioncompass.actions.FindSessionAction"
+                text="Find Agent Session…" icon="/icons/sessionCompass.svg"
+                description="Search Claude Code and Codex sessions by ticket, title, repo, branch or prompt, and open one in JetBrains Air or the terminal">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+        <action id="SessionCompass.SessionsForCurrentTicket"
+                class="io.github.mohitgoel188.sessioncompass.actions.SessionsForCurrentTicketAction"
+                text="Agent Sessions for Current Ticket"
+                description="Agent sessions linked to the active task or the ticket in the current branch name">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+        <action id="SessionCompass.SessionsForFile" class="io.github.mohitgoel188.sessioncompass.actions.SessionsForFileAction"
+                text="Agent Sessions That Edited This File" icon="/icons/sessionCompass.svg"
+                description="List the AI agent sessions that edited the selected file">
+            <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+            <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
+            <add-to-group group-id="EditorTabPopupMenu" anchor="last"/>
+        </action>
+        <action id="SessionCompass.InstallSkill" class="io.github.mohitgoel188.sessioncompass.actions.InstallSkillAction"
+                text="Install Session Compass Skill for Claude Code"
+                description="Install or update the bundled /session-compass skill in ~/.claude/skills">
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
+        </action>
+    </actions>
 </idea-plugin>

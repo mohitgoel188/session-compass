@@ -47,13 +47,25 @@ class SessionCompassSettings : SimplePersistentStateComponent<SessionCompassSett
     fun scheme(): TicketScheme {
         val o = state
         if (TicketPreset.byName(o.preset) == TicketPreset.PLAIN) return TicketPreset.PLAIN.scheme()
-        val prefixes = o.allowedPrefixes.orEmpty().split(',').map { it.trim().uppercase() }.filter { it.isNotEmpty() }.toSet()
-        return TicketScheme(o.textPattern.orEmpty(), o.branchPattern.orEmpty(), o.keyTemplate.orEmpty(), prefixes)
+        return TicketScheme(o.textPattern.orEmpty(), o.branchPattern.orEmpty(), o.keyTemplate.orEmpty(), prefixes().toSet())
     }
 
     fun colorLabel(color: String?): String? = color?.let { state.colorLabels[it] ?: it }
 
+    /** Project prefixes as a list, e.g. "ABC, ops" -> [ABC, OPS]. */
+    fun prefixes(): List<String> =
+        state.allowedPrefixes.orEmpty().split(',').map { it.trim().uppercase() }.filter { it.isNotEmpty() }
+
+    /** First start: take color meanings and project prefixes from the skill's config.json. */
+    fun importSkillConfigOnce() {
+        if (state.importedSkillConfig) return
+        state.importedSkillConfig = true
+        val (colors, projects) = SharedState.readSkillConfig()
+        if (state.colorLabels.isEmpty() && colors.isNotEmpty()) state.colorLabels = LinkedHashMap(colors)
+        if (state.allowedPrefixes.isNullOrBlank() && projects.isNotEmpty()) state.allowedPrefixes = projects.joinToString(", ")
+    }
+
     companion object {
-        fun get(): SessionCompassSettings = service()
+        fun get(): SessionCompassSettings = service<SessionCompassSettings>().also { it.importSkillConfigOnce() }
     }
 }
