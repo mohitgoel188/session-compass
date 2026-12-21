@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [1.0.1]
+
+### Fixed
+
+- Open sessions in JetBrains Air 263.9005 and later, which opens a session by its Air session id: the id is read from Air's own session registry. Older Air versions keep working.
+
 ## [1.0.0]
 
 ### Added

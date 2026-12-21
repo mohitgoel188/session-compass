@@ -22,8 +22,11 @@ import io.github.mohitgoel188.sessioncompass.model.AgentSession
  * the plugin loads without Air. If those names change, [openThread] reports false and the
  * caller falls back to the terminal.
  *
- * Values verified against Air 263.7307: Air files Claude threads with agentId="claude",
- * launchTargetId="terminal.claude", threadId = Claude session id, under the main checkout.
+ * Two generations of Air's open-by-reference keys are sent together; Air reads the ones it knows:
+ * - Air 263.9005+: agentId, localSessionId (`local:<uuid>`, from [AirSessionRegistry]) and
+ *   projectDirectory (where Air registered the session);
+ * - Air 263.7307: agentId="claude", threadId = Claude session id, launchTargetId="terminal.claude",
+ *   projectPath = the main checkout.
  */
 object AirBridge {
     private val LOG = logger<AirBridge>()
@@ -37,6 +40,8 @@ object AirBridge {
     private val THREAD_ID = DataKey.create<String>("AgentThreads.openThreadByRef.threadId")
     private val PROJECT_PATH = DataKey.create<String>("AgentThreads.openThreadByRef.projectPath")
     private val LAUNCH_TARGET_ID = DataKey.create<String>("AgentThreads.openThreadByRef.launchTargetId")
+    private val LOCAL_SESSION_ID = DataKey.create<String>("AgentThreads.openThreadByRef.localSessionId")
+    private val PROJECT_DIRECTORY = DataKey.create<String>("AgentThreads.openThreadByRef.projectDirectory")
 
     fun isAvailable(): Boolean = ActionManager.getInstance().getAction(OPEN_THREAD_ACTION_ID) != null
 
@@ -50,13 +55,17 @@ object AirBridge {
     fun openThread(project: Project, session: AgentSession): Boolean {
         if (!supports(session)) return false
         val action = ActionManager.getInstance().getAction(OPEN_THREAD_ACTION_ID) ?: return false
-        for (path in projectPathCandidates(session, project.basePath)) {
+        val registration = runCatching { AirSessionRegistry.find(session.id) }.getOrNull()
+        val paths = listOfNotNull(registration?.projectDirectory) + projectPathCandidates(session, project.basePath)
+        for (path in paths.distinct()) {
             val context = SimpleDataContext.builder()
                 .add(CommonDataKeys.PROJECT, project)
                 .add(AGENT_ID, session.agent.airAgentId)
                 .add(THREAD_ID, session.id)
                 .add(LAUNCH_TARGET_ID, CLAUDE_LAUNCH_TARGET_ID)
                 .add(PROJECT_PATH, path)
+                .add(PROJECT_DIRECTORY, path)
+                .add(LOCAL_SESSION_ID, registration?.localSessionId)
                 .build()
             val event = AnActionEvent.createEvent(
                 context, action.templatePresentation.clone(), ActionPlaces.UNKNOWN, ActionUiKind.NONE, null,
@@ -64,7 +73,7 @@ object AirBridge {
             try {
                 ActionUtil.updateAction(action, event)
                 if (!event.presentation.isEnabled) {
-                    LOG.info("Air declined thread ${session.id} with projectPath=$path")
+                    LOG.info("Air declined thread ${session.id} with projectPath=$path, localSessionId=${registration?.localSessionId}")
                     continue
                 }
                 ActionUtil.performAction(action, event)
