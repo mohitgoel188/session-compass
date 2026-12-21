@@ -30,6 +30,7 @@ import io.github.mohitgoel188.sessioncompass.open.AirBridge
 import io.github.mohitgoel188.sessioncompass.open.SessionOpener
 import io.github.mohitgoel188.sessioncompass.settings.SessionCompassSettings
 import io.github.mohitgoel188.sessioncompass.settings.SessionCompassSettings.GroupBy
+import io.github.mohitgoel188.sessioncompass.tickets.TicketTitles
 import java.awt.BorderLayout
 import java.awt.Cursor
 import java.awt.FlowLayout
@@ -74,6 +75,7 @@ class SessionPopup(
     /** Legend filter; single-select because a session has exactly one color. */
     private var activeColor: String? = null
     private var popup: JBPopup? = null
+    private var ticketTitles: Map<String, String> = emptyMap()
 
     fun show() {
         list.selectionMode = ListSelectionModel.SINGLE_SELECTION
@@ -203,6 +205,7 @@ class SessionPopup(
     }
 
     private fun resort() {
+        ticketTitles = TicketTitles.of(project, all)
         all = SessionOrdering.sort(all, currentGroupBy(), project.basePath, settings.state.projectFirst, archivedPrefix())
         showArchived.text = "Show archived (${all.count { it.isArchived(archivedPrefix()) }})"
         rebuildLegend()
@@ -227,7 +230,7 @@ class SessionPopup(
     private fun currentGroupBy() = groupBy.selectedItem as? GroupBy ?: GroupBy.REPO
 
     private fun groupOf(session: AgentSession) =
-        SessionOrdering.groupLabel(session, currentGroupBy(), project.basePath) { settings.colorLabel(it) ?: it }
+        SessionOrdering.groupLabel(session, currentGroupBy(), project.basePath, { settings.colorLabel(it) ?: it }, ticketTitles::get)
 
     private fun isGroupStart(index: Int): Boolean =
         index == 0 || index >= model.size || groupOf(model.getElementAt(index - 1)) != groupOf(model.getElementAt(index))

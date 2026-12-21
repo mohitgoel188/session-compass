@@ -28,6 +28,7 @@ import io.github.mohitgoel188.sessioncompass.model.AgentSession
 import io.github.mohitgoel188.sessioncompass.model.SessionOrdering
 import io.github.mohitgoel188.sessioncompass.open.SessionOpener
 import io.github.mohitgoel188.sessioncompass.settings.SessionCompassSettings
+import io.github.mohitgoel188.sessioncompass.tickets.TicketTitles
 import io.github.mohitgoel188.sessioncompass.ui.SessionLoader
 import io.github.mohitgoel188.sessioncompass.ui.SessionMenu
 import io.github.mohitgoel188.sessioncompass.ui.SessionPreview
@@ -59,7 +60,7 @@ class SessionsToolWindowFactory : ToolWindowFactory, DumbAware {
 }
 
 /** A ticket group: key, its sessions and their summed tokens. */
-private data class TicketGroup(val label: String, val sessions: List<AgentSession>) {
+private data class TicketGroup(val label: String, val sessions: List<AgentSession>, val title: String? = null) {
     val tokens: Long get() = sessions.sumOf { it.usage.total }
 }
 
@@ -126,7 +127,8 @@ private class SessionsPanel(private val project: Project) {
             val keys = s.tickets.ifEmpty { listOf(SessionOrdering.NO_TICKET) }
             keys.forEach { byTicket.getOrPut(it) { mutableListOf() } += s }
         }
-        val groups = byTicket.map { (k, v) -> TicketGroup(k, v.sortedByDescending { it.lastTs.orEmpty() }) }
+        val titles = TicketTitles.of(project, sessions)
+        val groups = byTicket.map { (k, v) -> TicketGroup(k, v.sortedByDescending { it.lastTs.orEmpty() }, titles[k]) }
             .sortedWith(compareBy<TicketGroup> { it.label == SessionOrdering.NO_TICKET }.thenByDescending { g -> g.sessions.first().lastTs.orEmpty() })
         root.removeAllChildren()
         groups.forEach { g ->
@@ -149,6 +151,7 @@ private class SessionsPanel(private val project: Project) {
                 is TicketGroup -> {
                     icon = AllIcons.Nodes.Tag
                     append(item.label, SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES)
+                    item.title?.let { append("  $it") }
                     append(
                         "  ${item.sessions.size} session${if (item.sessions.size == 1) "" else "s"} · ${NumberFormat.getIntegerInstance().format(item.tokens)} tokens",
                         SimpleTextAttributes.GRAYED_ATTRIBUTES,

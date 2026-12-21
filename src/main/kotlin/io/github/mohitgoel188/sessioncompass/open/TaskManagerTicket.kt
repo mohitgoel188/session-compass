@@ -23,16 +23,34 @@ object TaskManagerTicket : ActiveTaskTicket {
         call(task, "getIssueUrl") as? String
     }?.takeIf { it.isNotBlank() }
 
+    /** Issue summaries of the tasks Tasks & Contexts knows locally: "ABC-12" -> "Fix checkout". */
+    fun summaries(project: Project): Map<String, String> = try {
+        val manager = manager(project)
+        @Suppress("UNCHECKED_CAST")
+        val tasks = manager?.let { it.javaClass.getMethod("getLocalTasks").invoke(it) as? List<Any> }.orEmpty()
+        tasks.filterNot { call(it, "isDefault") == true }.mapNotNull { task ->
+            val key = call(task, "getPresentableId") as? String
+            val summary = call(task, "getSummary") as? String
+            if (key.isNullOrBlank() || summary.isNullOrBlank() || summary == key) null else key to summary
+        }.toMap()
+    } catch (e: ReflectiveOperationException) {
+        LOG.debug("Tasks & Contexts unavailable", e)
+        emptyMap()
+    } catch (e: LinkageError) {
+        LOG.debug("Tasks & Contexts unavailable", e)
+        emptyMap()
+    }
+
+    private fun manager(project: Project): Any? {
+        val loader = ActionManager.getInstance().getAction(TASKS_ACTION_ID)?.javaClass?.classLoader ?: return null
+        val managerClass = loader.loadClass("com.intellij.tasks.TaskManager")
+        return managerClass.getMethod("getManager", Project::class.java).invoke(null, project)
+    }
+
     private fun activeTask(project: Project): Any? = try {
-        val loader = ActionManager.getInstance().getAction(TASKS_ACTION_ID)?.javaClass?.classLoader
-        if (loader == null) {
-            null
-        } else {
-            val managerClass = loader.loadClass("com.intellij.tasks.TaskManager")
-            val manager = managerClass.getMethod("getManager", Project::class.java).invoke(null, project)
-            val task = manager?.let { managerClass.getMethod("getActiveTask").invoke(it) }
-            task?.takeUnless { call(it, "isDefault") == true }
-        }
+        val manager = manager(project)
+        val task = manager?.let { it.javaClass.getMethod("getActiveTask").invoke(it) }
+        task?.takeUnless { call(it, "isDefault") == true }
     } catch (e: ReflectiveOperationException) {
         LOG.debug("Tasks & Contexts unavailable", e)
         null
