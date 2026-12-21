@@ -1,1 +1,1 @@
-rootProject.name = "air-jira-sessions"
+rootProject.name = "session-compass"

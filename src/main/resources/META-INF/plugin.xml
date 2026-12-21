@@ -1,42 +1,6 @@
 <idea-plugin>
-    <id>io.github.mohitgoel188.air-jira-sessions</id>
-    <name>Air Jira Sessions</name>
+    <id>io.github.mohitgoel188.sessioncompass</id>
+    <name>Session Compass</name>
     <vendor url="https://github.com/mohitgoel188">mohitgoel188</vendor>
-
-    <description><![CDATA[
-    Find any Claude Code session by Jira ticket key, title, repo or branch, and open it
-    in Air.
-    <ul>
-      <li><b>Tools | Find Claude Session…</b> (or Search Everywhere → "Find Claude Session"):
-          a filterable list of every interactive Claude Code session on this machine, with
-          the tickets each one worked on.</li>
-      <li>Enter opens the session in Air. Without Air, or if Air declines, the
-          <code>claude --resume</code> command is copied instead.</li>
-      <li><b>Tools | Install jira-sessions Claude Skill</b>: installs the bundled
-          <code>/jira-sessions</code> skill, which gives the same lookup inside Claude Code.</li>
-    </ul>
-    An add-on: it calls Air only through Air's public action id and data-key names and
-    does not replace or patch Air, so Air can update independently.
-    ]]></description>
-
     <depends>com.intellij.modules.platform</depends>
-
-    <extensions defaultExtensionNs="com.intellij">
-        <notificationGroup id="Air Jira Sessions" displayType="BALLOON"/>
-    </extensions>
-
-    <actions>
-        <action id="AirJiraSessions.FindSession"
-                class="io.github.mohitgoel188.airjirasessions.FindClaudeSessionAction"
-                text="Find Claude Session…"
-                description="Search Claude Code sessions by ticket key, title, repo or branch and open one in Air">
-            <add-to-group group-id="ToolsMenu" anchor="last"/>
-        </action>
-        <action id="AirJiraSessions.InstallSkill"
-                class="io.github.mohitgoel188.airjirasessions.InstallSkillAction"
-                text="Install jira-sessions Claude Skill"
-                description="Install or update the bundled /jira-sessions skill in ~/.claude/skills">
-            <add-to-group group-id="ToolsMenu" anchor="last"/>
-        </action>
-    </actions>
 </idea-plugin>

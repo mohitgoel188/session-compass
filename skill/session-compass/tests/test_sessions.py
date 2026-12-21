@@ -7,14 +7,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "jira_sessions.py"
+SCRIPT = Path(__file__).resolve().parent.parent / "scripts" / "sessions.py"
 
 
 def load_module(home: Path):
     os.environ["CLAUDE_CONFIG_DIR"] = str(home)
-    os.environ["JIRA_SESSIONS_HOME"] = str(home / "state")
+    os.environ["SESSION_COMPASS_HOME"] = str(home / "state")
     os.environ.pop("CLAUDE_CODE_SESSION_ID", None)
-    spec = importlib.util.spec_from_file_location("jira_sessions", SCRIPT)
+    spec = importlib.util.spec_from_file_location("sessions", SCRIPT)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

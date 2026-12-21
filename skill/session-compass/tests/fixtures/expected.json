@@ -1,0 +1,97 @@
+{
+ "s-prompted": {
+  "tickets": [
+   "ABC-12"
+  ],
+  "related": [],
+  "mentions": [
+   "ABC-99"
+  ],
+  "title": null,
+  "color": null,
+  "headless": false,
+  "files": [
+   "/work/shop/app.py"
+  ],
+  "tokens": 135,
+  "first_prompt": "please fix ABC-12 now"
+ },
+ "s-switched": {
+  "tickets": [
+   "ABC-7"
+  ],
+  "related": [],
+  "mentions": [],
+  "title": null,
+  "color": null,
+  "headless": false,
+  "files": [],
+  "tokens": 0,
+  "first_prompt": "hi"
+ },
+ "s-inherited": {
+  "tickets": [],
+  "related": [
+   "ABC-8"
+  ],
+  "mentions": [],
+  "title": null,
+  "color": null,
+  "headless": false,
+  "files": [],
+  "tokens": 0,
+  "first_prompt": "unrelated work"
+ },
+ "s-meta": {
+  "tickets": [
+   "ABC-5"
+  ],
+  "related": [],
+  "mentions": [],
+  "title": "ABC-5 work",
+  "color": "cyan",
+  "headless": false,
+  "files": [],
+  "tokens": 0,
+  "first_prompt": "real prompt"
+ },
+ "s-command": {
+  "tickets": [
+   "ABC-30"
+  ],
+  "related": [],
+  "mentions": [],
+  "title": null,
+  "color": null,
+  "headless": false,
+  "files": [],
+  "tokens": 0,
+  "first_prompt": "/pr-review ABC-30"
+ },
+ "s-headless": {
+  "tickets": [
+   "ABC-40"
+  ],
+  "related": [],
+  "mentions": [],
+  "title": null,
+  "color": null,
+  "headless": true,
+  "files": [],
+  "tokens": 0,
+  "first_prompt": "about ABC-40"
+ },
+ "s-worktree": {
+  "tickets": [
+   "ABC-60"
+  ],
+  "related": [],
+  "mentions": [],
+  "title": null,
+  "color": null,
+  "headless": false,
+  "files": [],
+  "tokens": 0,
+  "first_prompt": "continue"
+ }
+}

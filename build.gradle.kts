@@ -1,13 +1,17 @@
+import org.jetbrains.changelog.Changelog
+import org.jetbrains.changelog.markdownToHTML
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("org.jetbrains.kotlin.jvm") version "2.4.21"
+    id("org.jetbrains.kotlin.plugin.serialization") version "2.4.21"
     id("org.jetbrains.intellij.platform") version "2.20.1"
+    id("org.jetbrains.changelog") version "2.5.0"
 }
 
 group = "io.github.mohitgoel188"
 
-// -PlocalChannel=true appends the git commit count (0.2.0 -> 0.2.0.17) so every commit is
+// -PlocalChannel=true appends the git commit count (1.0.0 -> 1.0.0.17) so every commit is
 // a newer version to the IDE's updater; releases keep the plain pluginVersion.
 val localChannel = providers.gradleProperty("localChannel").map { it.toBoolean() }.getOrElse(false)
 version = providers.gradleProperty("pluginVersion").get().let { base ->
@@ -36,6 +40,9 @@ dependencies {
                 providers.gradleProperty("platformVersion").get(),
             )
         }
+        // Both optional at runtime (see plugin.xml): Tasks supplies the active ticket,
+        // Terminal resumes sessions when Air is not installed.
+        bundledPlugins("com.intellij.tasks", "org.jetbrains.plugins.terminal")
     }
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.opentest4j:opentest4j:1.3.0")
@@ -55,22 +62,73 @@ intellijPlatform {
     instrumentCode = false
     pluginConfiguration {
         version = project.version.toString()
+
+        // The Marketplace description is the README section between these markers.
+        description = providers.fileContents(layout.projectDirectory.file("README.md")).asText.map {
+            val start = "<!-- Plugin description -->"
+            val end = "<!-- Plugin description end -->"
+            with(it.lines()) {
+                if (!containsAll(listOf(start, end))) {
+                    throw GradleException("Plugin description section not found in README.md:\n$start ... $end")
+                }
+                subList(indexOf(start) + 1, indexOf(end)).joinToString("\n").let(::markdownToHTML)
+            }
+        }
+
+        val changelog = project.changelog // local variable for configuration cache compatibility
+        changeNotes = providers.gradleProperty("pluginVersion").map { pluginVersion ->
+            with(changelog) {
+                renderItem(
+                    (getOrNull(pluginVersion) ?: getUnreleased()).withHeader(false).withEmptySections(false),
+                    Changelog.OutputType.HTML,
+                )
+            }
+        }
+
         ideaVersion {
             sinceBuild = providers.gradleProperty("pluginSinceBuild")
             untilBuild = provider { null }
         }
     }
+
+    signing {
+        certificateChain = providers.environmentVariable("CERTIFICATE_CHAIN")
+        privateKey = providers.environmentVariable("PRIVATE_KEY")
+        password = providers.environmentVariable("PRIVATE_KEY_PASSWORD")
+    }
+
+    publishing {
+        token = providers.environmentVariable("PUBLISH_TOKEN")
+        // A pre-release label (1.1.0-beta.1) publishes to that Marketplace release channel.
+        channels = providers.gradleProperty("pluginVersion")
+            .map { listOf(it.substringAfter('-', "").substringBefore('.').ifEmpty { "default" }) }
+    }
+
+    pluginVerification {
+        ides {
+            // -PverifyIde=/Applications/PyCharm.app checks against an installed IDE instead of
+            // downloading the recommended set (several GB).
+            val localIde = providers.gradleProperty("verifyIde").orNull
+            if (localIde != null) local(file(localIde)) else recommended()
+        }
+    }
 }
 
-// The Claude Code skill under skill/ is the single source of truth: the plugin runs its
-// script for session data and can install the whole skill into ~/.claude/skills.
-val skillDir = layout.projectDirectory.dir("skill/jira-sessions")
-val skillManifest = layout.buildDirectory.file("generated/skill/skill/jira-sessions.manifest")
+changelog {
+    groups.empty()
+    repositoryUrl = providers.gradleProperty("pluginRepositoryUrl")
+    versionPrefix = ""
+}
+
+// The Claude Code skill under skill/ ships inside the plugin; "Install Session Compass Skill"
+// copies it into ~/.claude/skills. Its Python tests and the Kotlin tests share the
+// transcript fixtures in skill/session-compass/tests/fixtures.
+val skillDir = layout.projectDirectory.dir("skill/session-compass")
+val skillManifest = layout.buildDirectory.file("generated/skill/skill/session-compass.manifest")
+val skillExcludes = arrayOf("**/__pycache__/**", "**/.ruff_cache/**", "**/*.pyc", "tests/**")
 
 val generateSkillManifest = tasks.register("generateSkillManifest") {
-    val sources = fileTree(skillDir) {
-        exclude("**/__pycache__/**", "**/.ruff_cache/**", "**/*.pyc")
-    }
+    val sources = fileTree(skillDir) { exclude(*skillExcludes) }
     // Locals only: the configuration cache cannot serialize references to script objects.
     val root = skillDir.asFile
     val manifest = skillManifest
@@ -87,10 +145,14 @@ val generateSkillManifest = tasks.register("generateSkillManifest") {
 
 tasks.processResources {
     from(skillDir) {
-        into("skill/jira-sessions")
-        exclude("**/__pycache__/**", "**/.ruff_cache/**", "**/*.pyc")
+        into("skill/session-compass")
+        exclude(*skillExcludes)
     }
     from(generateSkillManifest) { into("skill") }
+}
+
+tasks.test {
+    systemProperty("sessioncompass.fixtures", skillDir.dir("tests/fixtures").asFile.absolutePath)
 }
 
 val skillTests = tasks.register<Exec>("skillTests") {
@@ -104,7 +166,7 @@ tasks.check { dependsOn(skillTests) }
 // Local update channel: PyCharm polls dist/updatePlugins.xml (Settings | Plugins | ⚙ |
 // Manage Plugin Repositories) and offers or installs each new build. Run through the git
 // hooks in .githooks/ (installed by scripts/install-git-hooks.sh) with -PlocalChannel=true.
-val pluginId = "io.github.mohitgoel188.air-jira-sessions"
+val pluginId = "io.github.mohitgoel188.sessioncompass"
 
 tasks.register("publishLocal") {
     description = "Copies the plugin zip into dist/ and writes dist/updatePlugins.xml for the IDE."
@@ -126,7 +188,7 @@ tasks.register("publishLocal") {
             |<plugins>
             |  <plugin id="$id" url="${target.toPath().toUri()}" version="$pluginVersion">
             |    <idea-version since-build="$sinceBuild"/>
-            |    <name>Air Jira Sessions</name>
+            |    <name>Session Compass</name>
             |  </plugin>
             |</plugins>
             |""".trimMargin(),

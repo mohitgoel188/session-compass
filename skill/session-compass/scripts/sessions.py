@@ -7,13 +7,14 @@ those fields (cached per file by mtime+size) so a key can be resolved to the ses
 worked on it. Manual tags cover sessions that never mention their ticket.
 
 Usage:
-  jira_sessions.py find KEY [--all] [--json] [--include-current]
-  jira_sessions.py list [--days N] [--json]
-  jira_sessions.py sessions [--headless]       # every session + its tickets, JSON (IDE plugin)
-  jira_sessions.py tag KEY [--session ID]      # default: current session
-  jira_sessions.py untag KEY [--session ID]
+  sessions.py find KEY [--all] [--json] [--include-current]
+  sessions.py list [--days N] [--json]
+  sessions.py sessions [--headless]       # every session + its tickets, JSON (IDE plugin)
+  sessions.py tag KEY [--session ID]      # default: current session
+  sessions.py untag KEY [--session ID]
 
-Stdlib only. State lives in $JIRA_SESSIONS_HOME (default ~/.claude/jira-sessions):
+Stdlib only. State lives in $SESSION_COMPASS_HOME (default ~/.claude/session-compass), shared
+with the Session Compass IDE plugin, which writes config.json from its Settings page:
   index.json  - cache, safe to delete
   tags.json   - {"KEY": ["session-id", ...]} manual tags
   config.json - optional {"projects": ["ABC", ...]} to restrict `list` to these prefixes,
@@ -34,7 +35,8 @@ from pathlib import Path
 INDEX_VERSION = 5
 CLAUDE_HOME = Path(os.environ.get("CLAUDE_CONFIG_DIR", Path.home() / ".claude"))
 PROJECTS_DIR = CLAUDE_HOME / "projects"
-STATE_DIR = Path(os.environ.get("JIRA_SESSIONS_HOME", CLAUDE_HOME / "jira-sessions"))
+STATE_DIR = Path(os.environ.get("SESSION_COMPASS_HOME", CLAUDE_HOME / "session-compass"))
+LEGACY_STATE_DIR = CLAUDE_HOME / "jira-sessions"  # pre-1.0 skill name
 
 # Jira project keys start with a letter; requiring two keeps UUID fragments (e.g. "C5FB-4") out.
 KEY_RE = re.compile(r"(?<![A-Za-z0-9])([A-Z]{2}[A-Z0-9]{0,8})-(\d{1,6})(?![0-9])")
@@ -234,8 +236,15 @@ def load_index() -> dict[str, dict]:
     return {v["data"]["session_id"]: v["data"] for v in fresh.values()}
 
 
+def _state_file(name: str) -> Path:
+    """A state file, read from the pre-1.0 folder until the new one has it."""
+    path = STATE_DIR / name
+    legacy = LEGACY_STATE_DIR / name
+    return legacy if not path.exists() and legacy.exists() else path
+
+
 def load_tags() -> dict[str, list[str]]:
-    return _read_json(STATE_DIR / "tags.json", {})
+    return _read_json(_state_file("tags.json"), {})
 
 
 # --------------------------------------------------------------------------- queries
@@ -296,7 +305,7 @@ def find(key: str, include_weak: bool, include_current: bool, include_headless: 
 
 def list_keys(days: int) -> list[dict]:
     index, tags = load_index(), load_tags()
-    projects = set(_read_json(STATE_DIR / "config.json", {}).get("projects") or [])
+    projects = set(_read_json(_state_file("config.json"), {}).get("projects") or [])
     since = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
     summary: dict[str, dict] = {}
     for session in index.values():
@@ -321,13 +330,13 @@ def all_sessions(include_headless: bool = False) -> list[dict]:
     Feeds the IDE plugin, which filters this list as the user types.
     """
     index, tags = load_index(), load_tags()
-    projects = set(_read_json(STATE_DIR / "config.json", {}).get("projects") or [])
+    projects = set(_read_json(_state_file("config.json"), {}).get("projects") or [])
     rows = []
     for sid, session in index.items():
         if is_headless(session) and not include_headless:
             continue
         candidate_keys = set(session["keys"]) | {k for k, ids in tags.items() if sid in ids}
-        linked: dict[int, list[str]] = {1: [], 2: []}
+        linked: dict[int, list[str]] = {1: [], 2: [], 3: []}
         for key in sorted(candidate_keys):
             ev = evidence(session, key, tags)
             if ev and ev["tier"] in linked and not (projects and key.split("-")[0] not in projects):
@@ -337,6 +346,7 @@ def all_sessions(include_headless: bool = False) -> list[dict]:
                 **{k: v for k, v in session.items() if k != "keys"},
                 "tickets": linked[1],
                 "related": linked[2],
+                "mentions": linked[3],
                 "cwd_exists": bool(session.get("cwd")) and Path(session["cwd"]).is_dir(),
                 "resume": resume_command(session),
             }
@@ -363,7 +373,7 @@ def color_label(color: str | None) -> str | None:
     """Meaning of a session's /color from config.json "colors" (falls back to the name)."""
     if not color or color == "default":
         return None
-    return (_read_json(STATE_DIR / "config.json", {}).get("colors") or {}).get(color, color)
+    return (_read_json(_state_file("config.json"), {}).get("colors") or {}).get(color, color)
 
 
 def _local(ts: str | None) -> str:

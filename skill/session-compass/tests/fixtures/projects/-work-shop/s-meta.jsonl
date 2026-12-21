@@ -1,0 +1,8 @@
+{"type": "user", "gitBranch": "main", "cwd": "/work/shop", "timestamp": "2026-11-01T10:00:00Z", "entrypoint": "cli", "message": {"role": "user", "content": "<system-reminder>recent commit ABC-1</system-reminder>real prompt"}}
+{"type": "user", "gitBranch": "main", "cwd": "/work/shop", "timestamp": "2026-11-01T10:00:00Z", "entrypoint": "cli", "message": {"role": "user", "content": "injected ABC-2"}, "isMeta": true}
+{"type": "user", "gitBranch": "main", "cwd": "/work/shop", "timestamp": "2026-11-01T10:00:00Z", "entrypoint": "cli", "message": {"role": "user", "content": "from a subagent ABC-3"}, "isSidechain": true}
+{"type": "user", "gitBranch": "main", "cwd": "/work/shop", "timestamp": "2026-11-01T10:00:00Z", "entrypoint": "cli", "message": {"role": "user", "content": [{"type": "tool_result", "content": "ABC-4"}]}}
+{"type": "user", "gitBranch": "main", "cwd": "/work/shop", "timestamp": "2026-11-01T10:00:00Z", "entrypoint": "cli", "message": {"role": "user", "content": "uuid c5fb-4 and /tmp/claude-501 and UTF-8"}}
+{"type": "custom-title", "customTitle": "ABC-5 work"}
+{"type": "agent-color", "agentColor": "green"}
+{"type": "agent-color", "agentColor": "cyan"}

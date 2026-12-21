@@ -1,4 +1,8 @@
-# air-jira-sessions
+# session-compass
+
+<!-- Plugin description -->
+Session Compass (description pending).
+<!-- Plugin description end -->
 
 Find any Claude Code session by **Jira ticket key**, title, repo or branch, and jump
 straight to it in JetBrains **Air**. The repo ships two front ends over one engine:
@@ -31,7 +35,7 @@ mtime + size in `~/.claude/jira-sessions/index.json`.
 `build/distributions/`), then *Settings → Plugins → ⚙ → Install Plugin from Disk…*. The
 plugin only registers actions, so it loads without an IDE restart.
 
-Optional: bind a key under *Settings → Keymap → Plugins → Air Jira Sessions*, or reach it
+Optional: bind a key under *Settings → Keymap → Plugins → Session Compass*, or reach it
 through Search Everywhere (⇧⇧ → "Find Claude Session").
 
 **Skill.** Either *Tools → Install jira-sessions Claude Skill* in the IDE, or
@@ -69,7 +73,7 @@ with `AIR_JIRA_SESSIONS_PYTHON`.
 
 ## How it opens a session in Air without depending on Air
 
-[`AirBridge.kt`](src/main/kotlin/io/github/mohitgoel188/airjirasessions/AirBridge.kt) is the
+[`AirBridge.kt`](src/main/kotlin/io/github/mohitgoel188/sessioncompass/AirBridge.kt) is the
 only Air-aware file. It invokes Air's registered action `AgentThreads.OpenThreadByRef` by
 id and fills its data keys by name:
 
@@ -106,7 +110,7 @@ so the IDE follows a local folder instead:
    (log: `dist/publish.log`). Local builds are versioned `<pluginVersion>.<commit count>`,
    so each commit is newer to the IDE.
 2. Once per IDE: *Settings → Plugins → ⚙ → Manage Plugin Repositories → +* and add
-   `file:///<path-to-clone>/dist/updatePlugins.xml`. Install "Air Jira Sessions" from the
+   `file:///<path-to-clone>/dist/updatePlugins.xml`. Install "Session Compass" from the
    Marketplace tab (it now lists the local repo too).
 3. The IDE offers updates on its periodic check, or immediately via *⚙ → Check for Updates*.
    To skip the prompt, enable *Settings → Appearance & Behavior → System Settings → Updates →
