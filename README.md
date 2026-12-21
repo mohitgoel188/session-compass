@@ -1,4 +1,4 @@
-# Session Compass
+# <picture><source media="(prefers-color-scheme: dark)" srcset="src/main/resources/META-INF/pluginIcon_dark.svg"><img src="src/main/resources/META-INF/pluginIcon.svg" width="36" height="36" alt=""></picture> Session Compass
 
 Find any **Claude Code** or **Codex** AI agent session by ticket, title, repository, branch,
 prompt or the file it edited, and reopen it in **JetBrains Air** or the IDE terminal.
