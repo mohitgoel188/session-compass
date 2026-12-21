@@ -1,10 +1,15 @@
-<idea-plugin>
+<idea-plugin xmlns:xi="http://www.w3.org/2001/XInclude">
     <id>io.github.mohitgoel188.sessioncompass</id>
     <name>Session Compass</name>
     <vendor url="https://github.com/mohitgoel188/session-compass">mohitgoel188</vendor>
 
     <depends>com.intellij.modules.platform</depends>
     <depends optional="true" config-file="session-compass-terminal.xml">org.jetbrains.plugins.terminal</depends>
+
+    <!-- Present only in -Pdemo builds (Marketplace screenshots and video); absent from releases. -->
+    <xi:include href="/META-INF/session-compass-demo.xml" xpointer="xpointer(/idea-plugin/*)">
+        <xi:fallback/>
+    </xi:include>
 
     <extensions defaultExtensionNs="com.intellij">
         <notificationGroup id="Session Compass" displayType="BALLOON"/>

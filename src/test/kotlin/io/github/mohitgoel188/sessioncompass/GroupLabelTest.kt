@@ -30,6 +30,7 @@ class GroupLabelTest {
         assertNull(TicketTitles.clean("ABC-12", "ABC-12"))
         assertEquals("Checkout total rounding", TicketTitles.clean("ABC-12 checkout total rounding", "ABC-12"))
         assertEquals("Old export bug", TicketTitles.clean("[archived] old export bug", "ABC-9"))
+        assertEquals("Total rounds half-cents wrong", TicketTitles.clean("ABC-12: total rounds half-cents wrong", "ABC-12"))
         assertEquals(TicketTitles.MAX_LENGTH, TicketTitles.shorten("x".repeat(80)).length)
     }
 

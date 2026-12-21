@@ -30,6 +30,12 @@ Private by design: transcripts are read on your machine (`~/.claude/projects`,
 Not affiliated with Anthropic, OpenAI or JetBrains. Claude is a trademark of Anthropic.
 <!-- Plugin description end -->
 
+![Find sessions by ticket](docs/media/find-by-ticket.gif)
+
+| Group by ticket or day | Color legend and "edited this file" |
+|---|---|
+| ![Group by ticket and day](docs/media/group-by-ticket-and-day.gif) | ![Legend and file sessions](docs/media/legend-and-file-sessions.gif) |
+
 ## Install
 
 - **Marketplace**: *Settings → Plugins → Marketplace*, search for **Session Compass**.
@@ -116,6 +122,14 @@ export JAVA_HOME=/path/to/jdk-25          # e.g. the IDE's bundled JBR
 `check` runs the Kotlin tests and the skill's Python tests. The build compiles against the IDE at
 `platformLocalPath` (`gradle.properties`) and downloads `platformType`/`platformVersion` when that
 path does not exist, as on CI.
+
+### Screenshots and demo video
+
+`scripts/make-media.sh` opens a sandbox IDE on an invented demo project
+([`docs/demo/make_demo.py`](docs/demo/make_demo.py)), walks through the main views and writes the
+Marketplace screenshots and video to `docs/media/marketplace/` and the README GIFs to `docs/media/`.
+The capture code lives in `src/demo` and is only compiled with `-Pdemo`; release builds never
+contain it.
 
 ### Local auto-update channel
 

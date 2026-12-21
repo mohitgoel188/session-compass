@@ -1,0 +1,5 @@
+<idea-plugin>
+    <extensions defaultExtensionNs="com.intellij">
+        <postStartupActivity implementation="io.github.mohitgoel188.sessioncompass.demo.DemoCaptureActivity"/>
+    </extensions>
+</idea-plugin>

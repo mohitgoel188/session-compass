@@ -60,7 +60,7 @@ class SessionCompassConfigurable : BoundConfigurable("Session Compass") {
                             if (urlField.text.isBlank()) urlField.text = preset.urlTemplateHint
                         }
                     }
-                    .comment("Jira is one preset: pick the tracker your sessions mention, or None for a plain session browser.")
+                    .comment("The tracker your sessions mention, or None for a plain session list.")
             }
             row("Key pattern:") {
                 textField = textField().bindText({ o.textPattern.orEmpty() }, { o.textPattern = it })

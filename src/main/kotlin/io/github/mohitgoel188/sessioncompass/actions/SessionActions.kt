@@ -42,7 +42,7 @@ class SessionsForFileAction : DumbAwareAction() {
                 project,
                 sessions,
                 title = "Agent Sessions That Edited ${file.name}",
-                scope = SessionPopup.Scope("Edited ${file.name} (${sessions.count { it.touched(path) }})") { it.touched(path) },
+                scope = SessionPopup.Scope("Edited ${file.name}") { it.touched(path) },
             ).show()
         }
     }

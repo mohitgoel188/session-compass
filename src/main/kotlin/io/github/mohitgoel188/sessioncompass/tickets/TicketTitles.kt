@@ -38,7 +38,7 @@ object TicketTitles {
             .replace(Regex("""^\[[^]]*]\s*"""), "")
             .replace(key, " ", ignoreCase = true)
             .replace(Regex("""(?i)\b(pr|mr)\b"""), " ")
-            .replace(Regex("""[-_/#:]+"""), " ")
+            .replace(Regex("""[_/#:]+|(?<![A-Za-z])-+|-+(?![A-Za-z])"""), " ")
             .replace(Regex("""\b\d+\b"""), " ")
             .replace(Regex("""\s+"""), " ")
             .trim()

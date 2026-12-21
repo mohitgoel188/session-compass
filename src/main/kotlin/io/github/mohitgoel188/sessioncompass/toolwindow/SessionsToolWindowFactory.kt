@@ -149,7 +149,6 @@ private class SessionsPanel(private val project: Project) {
         ) {
             when (val item = (value as? DefaultMutableTreeNode)?.userObject) {
                 is TicketGroup -> {
-                    icon = AllIcons.Nodes.Tag
                     append(item.label, SimpleTextAttributes.REGULAR_BOLD_ATTRIBUTES)
                     item.title?.let { append("  $it") }
                     append(

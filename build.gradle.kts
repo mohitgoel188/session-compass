@@ -126,6 +126,43 @@ changelog {
     versionPrefix = ""
 }
 
+// -Pdemo: adds src/demo (DemoCaptureActivity) and runs the sandbox IDE on the invented demo in
+// docs/demo, capturing Marketplace screenshots and video frames into build/demo-capture.
+// Never use -Pdemo for a release build.
+val demo = providers.gradleProperty("demo").isPresent
+val demoRoot = providers.gradleProperty("demoRoot").getOrElse("/Users/Shared/session-compass-demo")
+if (demo) {
+    sourceSets.main {
+        kotlin.srcDir("src/demo/kotlin")
+        resources.srcDir("src/demo/resources")
+    }
+}
+
+val makeDemo = tasks.register<Exec>("makeDemo") {
+    description = "Writes the invented demo repos and transcripts used for screenshots."
+    commandLine("python3", "docs/demo/make_demo.py", demoRoot)
+}
+
+tasks.runIde {
+    if (demo) {
+        dependsOn(makeDemo)
+        val capture = layout.buildDirectory.dir("demo-capture").get().asFile
+        doFirst { capture.deleteRecursively() }
+        args("$demoRoot/acme-shop")
+        environment("CLAUDE_CONFIG_DIR", "$demoRoot/claude")
+        environment("SESSION_COMPASS_HOME", "$demoRoot/state")
+        jvmArgs(
+            "-Dsessioncompass.capture=${capture.absolutePath}",
+            "-Didea.trust.all.projects=true",
+            "-Dide.show.tips.on.startup.default.value=false",
+            "-Djb.privacy.policy.text=<!--999.999-->",
+            "-Djb.consents.confirmation.enabled=false",
+            "-Dide.mac.message.dialogs.as.sheets=false",
+            "-Didea.initially.ask.config=never",
+        )
+    }
+}
+
 // The Claude Code skill under skill/ ships inside the plugin; "Install Session Compass Skill"
 // copies it into ~/.claude/skills. Its Python tests and the Kotlin tests share the
 // transcript fixtures in skill/session-compass/tests/fixtures.
@@ -148,6 +185,9 @@ val generateSkillManifest = tasks.register("generateSkillManifest") {
         }
     }
 }
+
+// Release jars carry no empty folders (e.g. a stale package folder left by a -Pdemo build).
+tasks.jar { includeEmptyDirs = false }
 
 tasks.processResources {
     from(skillDir) {
